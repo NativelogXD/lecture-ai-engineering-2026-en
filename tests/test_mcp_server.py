@@ -49,6 +49,26 @@ def test_glossary_result_comes_back_through_mcp(tmp_path):
     assert result.output
 
 
+def test_glossary_server_exposes_summary_and_quiz_tools(tmp_path):
+    model = TestModel(call_tools=[])
+    build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("Tool list", model=model)
+
+    offered = {t.name for t in model.last_model_request_parameters.function_tools}
+    assert {"glossary_get_lecture_summary", "glossary_make_quiz"} <= offered
+
+
+def test_make_quiz_out_of_range_message_reaches_model_via_mcp(tmp_path):
+    model = TestModel(call_tools=["glossary_make_quiz"])
+    result = build_mcp_agent(_glossary_only_config(tmp_path)).run_sync(
+        "Make a quiz for Lecture 00.", model=model
+    )
+
+    returns = _parts(result, ToolReturnPart)
+    assert returns and returns[0].tool_name == "glossary_make_quiz"
+    assert "No glossary terms found for Lecture 00" in str(returns[0].content)
+    assert "Available lectures:" in str(returns[0].content)
+
+
 def test_describe_servers_tells_command_from_url(tmp_path):
     path = tmp_path / "mcp_servers.json"
     path.write_text(
