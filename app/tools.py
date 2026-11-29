@@ -5,6 +5,7 @@ Rewriting descriptions changes whether the model uses a tool and which arguments
 """
 
 import json
+import random
 from functools import cache
 from pathlib import Path
 
@@ -79,6 +80,30 @@ def get_lecture_summary(lecture: int) -> str:
         available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
         return f"Key points for Lecture {lecture:02d} are not available yet. Available sessions: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
+
+
+def make_quiz(lecture: int) -> str:
+    """Pick one term from the given lecture and return a review question and its answer.
+
+    Use when asked for review questions, such as "Make a quiz for Lecture 02".
+    """
+    terms = [e for e in load_glossary() if e.get("lecture") == lecture]
+    if not terms:
+        available = sorted({int(e["lecture"]) for e in load_glossary() if "lecture" in e})
+        available_str = ", ".join(f"{n:02d}" for n in available)
+        return (
+            f"No glossary terms found for Lecture {lecture:02d}. "
+            f"Available lectures: {available_str}."
+        )
+    chosen = random.choice(terms)
+    return json.dumps(
+        {
+            "lecture": lecture,
+            "question": f"What does {chosen['term']} mean?",
+            "answer": chosen["definition"],
+        },
+        ensure_ascii=False,
+    )
 
 def search_materials(query: str) -> str:
     """Search the main materials for Lectures 01–03 and return relevant page text, titles, and page numbers.

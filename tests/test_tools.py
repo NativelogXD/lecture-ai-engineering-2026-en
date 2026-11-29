@@ -46,3 +46,15 @@ def test_default_question_of_lecture1_is_answerable_from_glossary():
     assert "3 homework levels" in DEFAULT_QUESTION
     hits = json.loads(tools.search_glossary("3 homework levels"))
     assert hits[0]["term"] == "3 homework levels"
+
+
+def test_make_quiz_valid_and_out_of_range():
+    quiz = json.loads(tools.make_quiz(2))
+    assert quiz["lecture"] == 2
+    assert quiz["question"].startswith("What does ")
+    assert quiz["answer"].strip()
+
+    for invalid in (0, 99):
+        msg = tools.make_quiz(invalid)
+        assert f"Lecture {invalid:02d}" in msg
+        assert "Available lectures:" in msg
